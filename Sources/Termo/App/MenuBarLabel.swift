@@ -35,19 +35,31 @@ struct MenuBarLabel: View {
   var body: some View {
     HStack(spacing: 4) {
       Image(systemName: Format.thermometerSymbol(monitor.cpuTemperature))
-      if !parts.isEmpty { Text(parts.joined(separator: "  ")).monospacedDigit() }
+      ForEach(parts, id: \.widest) { part in
+        // Sized to the widest value it can show: a status item that changes width
+        // makes macOS reshuffle the menu bar and hide icons behind its overflow arrow.
+        ZStack(alignment: .trailing) {
+          Text(part.widest).hidden()
+          Text(part.text)
+        }
+        .monospacedDigit()
+        .padding(.leading, 4)
+      }
     }
   }
 
-  private var parts: [String] {
-    var parts: [String] = []
-    if showTemperature { parts.append(Format.degrees(monitor.cpuTemperature)) }
-    if showCPU { parts.append(Format.percent(monitor.cpuUsage)) }
+  private var parts: [(text: String, widest: String)] {
+    var parts: [(text: String, widest: String)] = []
+    if showTemperature {
+      parts.append((Format.degrees(monitor.cpuTemperature), Format.degrees(100)))
+    }
+    if showCPU { parts.append((Format.percent(monitor.cpuUsage), Format.percent(1))) }
     if showFan, let rpm = monitor.fans.map(\.rpm).max() {
-      parts.append(Format.rpm(rpm))
+      parts.append((Format.rpm(rpm), Format.rpm(8888)))
     }
     if showPower, let watts = monitor.systemPower {
-      parts.append(Format.watts(watts, fractionDigits: 0))
+      parts.append((Format.watts(watts, fractionDigits: 0),
+                    Format.watts(888, fractionDigits: 0)))
     }
     return parts
   }
